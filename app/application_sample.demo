@@ -1,0 +1,157 @@
+#include "InfiApplication.h"
+#include <iostream>
+#include <thread>
+#include <csignal>
+#include <chrono>
+
+using namespace std;
+using namespace std::chrono_literals;
+
+// 
+class BusinessLogic
+{
+public:
+    void Start()
+    {
+        worker_thread_ = thread([this]
+            {
+                InfiApplication& app = InfiApplication::Instance();
+                while(!app.ShouldExit())
+                {
+                    // 
+                    this->ProcessData();
+
+                    // 
+                    for(int i = 0; i < 10; ++i)
+                    {
+                        if(app.ShouldExit()) break;
+                        this_thread::sleep_for(10ms);
+                    }
+                }
+                cout << "Worker thread exiting" << endl;
+            });
+    }
+
+    void Stop()
+    {
+        if(worker_thread_.joinable())
+        {
+            worker_thread_.join();
+        }
+        cout << "Business logic stopped" << endl;
+    }
+
+private:
+    void ProcessData()
+    {
+        // 
+        static int counter = 0;
+        cout << "Processing data batch #" << ++counter << endl;
+        this_thread::sleep_for(50ms);
+    }
+
+    thread worker_thread_;
+};
+
+// 
+BusinessLogic g_business;
+
+// 
+void OnQuit()
+{
+    cout << "Application quitting..." << endl;
+    g_business.Stop();
+}
+
+// 
+void OnForcedExit(const string& reason)
+{
+    cout << "!!! FORCED EXIT !!! Reason: " << reason << endl;
+    g_business.Stop();
+}
+
+// 
+void RequestQuitAfterDelay(int seconds)
+{
+    this_thread::sleep_for(chrono::seconds(seconds));
+    cout << "\n[External thread] Requesting application quit..." << endl;
+    InfiApplication::Instance().Quit();
+}
+
+// 
+void SimulateError()
+{
+    this_thread::sleep_for(2s);
+    cerr << "\n[Error simulation] Triggering segmentation fault..." << endl;
+
+
+    int* ptr = nullptr;
+    *ptr = 42; 
+}
+
+//int main(int argc, char* argv[])
+//{
+//    // ��ȡӦ��ʵ��
+//    InfiApplication& app = InfiApplication::Instance();
+//
+//    // ���ô�������
+//    app.SetQuitHandler(OnQuit);
+//    app.SetForcedExitHandler(OnForcedExit);
+//
+//    try
+//    {
+//        // ��ʼ��Ӧ��
+//        app.Initialize();
+//
+//        // ����ҵ���߼�
+//        g_business.Start();
+//
+//        // ģ���ⲿ���������˳���5���
+//        thread quit_thread(RequestQuitAfterDelay, 5);
+//        quit_thread.detach();
+//
+//        // ��������ѡ��
+//        bool testForcedExit = false;
+//        bool testCrash = false;
+//
+//        if(argc > 1)
+//        {
+//            string mode = argv[1];
+//            if(mode == "--test-signal") testForcedExit = true;
+//            if(mode == "--test-crash") testCrash = true;
+//        }
+//
+//        if(testCrash)
+//        {
+//            // ��������ģ���߳�
+//            thread crash_thread(SimulateError);
+//            crash_thread.detach();
+//        }
+//        else if(testForcedExit)
+//        {
+//            // ����ǿ���˳�ģ��
+//            thread([]
+//                {
+//                    this_thread::sleep_for(3s);
+//                    cout << "\nSending SIGTERM to simulate forced exit..." << endl;
+//#ifdef _WIN32
+//                    GenerateConsoleCtrlEvent(CTRL_C_EVENT, 0);
+//#else
+//                    raise(SIGTERM);
+//#endif
+//                }).detach();
+//        }
+//
+//        // �������¼�ѭ��
+//        app.Exec();
+//
+//        cout << "Application exited cleanly" << endl;
+//        return 0;
+//
+//    }
+//    catch(const exception& e)
+//    {
+//        cerr << "Fatal error: " << e.what() << endl;
+//        return 1;
+//    }
+//}

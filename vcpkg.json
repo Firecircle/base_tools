@@ -1,0 +1,27 @@
+{
+  "name": "infi-common",
+  "version": "1.0.0",
+  "description": "Common utilities library for Infieit 2D project with versioned shared library and proper symbol export",
+  "homepage": "https://code.infivision.com.cn/projects/platform_infieit_2d/repos/common",
+  "license": "MIT",
+  "dependencies": [
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ],
+  "features": {
+    "thread": {
+      "description": "Thread utilities",
+      "dependencies": []
+    },
+    "timer": {
+      "description": "Timer utilities",
+      "dependencies": []
+    }
+  }
+}
